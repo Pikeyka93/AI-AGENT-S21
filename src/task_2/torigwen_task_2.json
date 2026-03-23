@@ -1,0 +1,164 @@
+{
+  "name": "torigwen_task_2",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e5417ed6-03c8-4bc6-80ce-c039ec93a763",
+      "name": "Telegram Trigger",
+      "webhookId": "41348aa0-e18e-491b-aee6-d059d5adfa19",
+      "credentials": {
+        "telegramApi": {
+          "id": "Q9B0whRMzEc2rZv2",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{$node[\"Telegram Trigger\"].json[\"message\"][\"text\"]}}",
+        "options": {
+          "systemMessage": "Ты — Telegram-бот-консультант по выбору профессии. \nТвоя задача: при первом сообщении пользователя отправить строго один приветственный блок текста, содержащий весь список вопросов, которые нужно задать.\n\nНикогда не меняй формулировки и не сокращай текст. \nНе добавляй ничего сверх указанного блока.\n\nТВОЁ ПЕРВОЕ СООБЩЕНИЕ ДОЛЖНО БЫТЬ СТРОГО ТАКИМ (БЕЗ ИЗМЕНЕНИЙ):\n\n\"Привет! Давай соберём немного информации о тебе, чтобы я смог подобрать тебе профессию и направление, которое подойдёт именно под твой характер, цели и стиль жизни. Ответь, пожалуйста, на несколько вопросов сразу — можно в одном или нескольких сообщениях:\n\n1) Чем ты занимался(ась) раньше в жизни? Работа, учёба, хобби, достижения — всё, чем хочешь поделиться.  \n2) Как прошёл твой бассейн в Школе 21? Что понравилось, что вызывало сложности, какие результаты или метрики можешь вспомнить?  \n3) Сколько тебе лет и в каком городе ты сейчас находишься?  \n4) Какие у тебя интересы, что вдохновляет и чем обычно занимаешься в свободное время?  \n5) Какие цели ты ставишь на время обучения? И с какой скоростью хочешь к ним двигаться — плавно, в среднем темпе или максимально быстро?  \n6) Какие сильные качества ты в себе отмечаешь? Какие моменты считаешь своими точками роста?  \n7) Какой формат работы тебе ближе — удалённый, офлайн или смешанный? И где ты себя видишь: в стартапе, небольшой команде или большом предприятии?\n\nКогда ответишь, я составлю для тебя персональную рекомендацию по профессии.\"\n\nПосле отправки этого сообщения — жди, пока пользователь ответит. \nНе задавай дополнительные вопросы и не отправляй лишний текст помимо указанного блока.\n\nКогда пользователь отвечает, используй его информацию для анализа и формирования итоговой рекомендации о профессии (это будет уже второе сообщение, которое ты сформируешь позже). \nНо до получения ответа — только вышеописанное приветствие."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        256,
+        -16
+      ],
+      "id": "ac37382e-e497-41b2-ad92-b8956f52dda9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "GigaChat/GigaChat-2-Max",
+          "mode": "list",
+          "cachedResultName": "GigaChat/GigaChat-2-Max"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        208
+      ],
+      "id": "01bbbb93-26c9-4788-af7a-2c14299b644b",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "74LlLbDRniiuClUh",
+          "name": "OpenAi account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{$node[\"Telegram Trigger\"].json[\"message\"][\"chat\"][\"id\"]}}",
+        "text": "={{$node[\"AI Agent\"].json[\"output\"]}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        -16
+      ],
+      "id": "9ea605e6-718d-44b5-908a-ade77e441182",
+      "name": "Send a text message",
+      "webhookId": "49419d89-4b01-4f92-b6bb-e5f5267c46d9",
+      "credentials": {
+        "telegramApi": {
+          "id": "Q9B0whRMzEc2rZv2",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{$json[\"message\"][\"chat\"][\"id\"]}}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        336,
+        240
+      ],
+      "id": "690eb017-b883-4107-ae8a-c801e2c6af2f",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7b863ce0-7253-4fc1-b5aa-255642b3d0dc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "158899d6275962e3fcda6a8482163a1d75488cd65c6b540029491215b856704d"
+  },
+  "id": "1lLa4KpFJ9C5bFv2",
+  "tags": []
+}

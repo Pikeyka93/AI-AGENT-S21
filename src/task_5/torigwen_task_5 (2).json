@@ -1,0 +1,830 @@
+{
+  "name": "torigwen_task_5",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -576,
+        0
+      ],
+      "id": "6853b8cf-024f-45a9-816d-d2df3d3e28b9",
+      "name": "Telegram Trigger",
+      "webhookId": "febcb541-ca96-4895-9190-e2ac5bc508f0",
+      "credentials": {
+        "telegramApi": {
+          "id": "ra9uXdrWXtz87Y6o",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $getWorkflowStaticData('global');\n\n// Если state ещё не был задан ни разу\nif (!data.state) {\n  data.state = 'no_plan';\n}\nif (!data.queue) {\n  data.queue = [];\n}\nif (data.index === undefined) {\n  data.index = 0;\n}\n\n// Проверяем, не пришёл ли /start\nconst msg = items[0].json.message;\nconst text = msg && msg.text ? msg.text.trim().toLowerCase() : '';\n\nif (text === '/start') {\n  data.state = 'no_plan';\n  data.planRaw = null;\n  data.queue = [];\n  data.index = 0;\n}\n\n// Прокидываем данные в item.json\nfor (const item of items) {\n  item.json.state = data.state;\n  item.json.planRaw = data.planRaw ?? null;\n  item.json.queue = data.queue;\n  item.json.index = data.index;\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        0
+      ],
+      "id": "47cc2eb5-9097-41e6-9fe1-30afbccfc905",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.state}}",
+                    "rightValue": "no_plan",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ec8a3ccd-2926-478b-9bbd-7f34ea442c8c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bdb84638-d7f7-4d61-af30-5b30fb458c78",
+                    "leftValue": "={{$json.state}}",
+                    "rightValue": "waiting_topic_answer",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "df76703a-18f4-4b3e-bdb2-353fef878a3e",
+                    "leftValue": "={{$json.state}}",
+                    "rightValue": "waiting_confirm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e402a864-8318-4feb-8623-d4b6f5443bb4",
+                    "leftValue": "={{$json.state}}",
+                    "rightValue": "learning",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        -176,
+        -32
+      ],
+      "id": "3e7989e3-46cf-48eb-91c4-206c89e0c27b",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$json[\"message\"][\"chat\"][\"id\"]}}",
+        "text": "Привет! Чему бы ты хотел(а) научиться в рамках текущего учебного проекта или подготовки к собеседованию/работе? И напиши, пожалуйста, свой уровень (начинающий / средний / продвинутый).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        64,
+        -544
+      ],
+      "id": "7753ff22-3bf6-47e0-94c2-b323cd2ba5c1",
+      "name": "Send a text message",
+      "webhookId": "4c4bc8d7-4536-44cd-bc38-166152111ba9",
+      "credentials": {
+        "telegramApi": {
+          "id": "ra9uXdrWXtz87Y6o",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $getWorkflowStaticData('global');\n\ndata.state = 'waiting_topic_answer';\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -544
+      ],
+      "id": "ebbfc65f-79de-4dd0-a22b-8e14fc5ee275",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Составь учебный план по теме: \"{{$json[\"message\"][\"text\"]}}\".\n\nСделай 5–7 логичных тем. Для каждой темы укажи 3–6 ключевых понятий.\n\nФормат вывода СТРОГО такой:\n\nТема 1: Название темы 1\n- понятие 1\n- понятие 2\n- понятие 3\n\nТема 2: Название темы 2\n- понятие 1\n- понятие 2\n- понятие 3\n\nНикаких пояснений, комментариев, приветствий, только список тем в указанном формате.",
+        "options": {
+          "systemMessage": "Ты — ИИ-ментор, помогающий составить учебный план.\nОтвечай строго в заданном формате и на русском языке."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        256,
+        -240
+      ],
+      "id": "d55c5707-bb1a-46bd-8872-c7da86925788",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "GigaChat/GigaChat-2-Max",
+          "mode": "list",
+          "cachedResultName": "GigaChat/GigaChat-2-Max"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        -64
+      ],
+      "id": "8d3bfa26-9775-4d74-9e73-98131f75dbf4",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "74LlLbDRniiuClUh",
+          "name": "OpenAi account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $getWorkflowStaticData('global');\n\n// 1. Берём текст плана от AI\nconst aiText = items[0].json.text || items[0].json.output;\nif (!aiText) {\n  throw new Error('Не найден текст плана ни в items[0].json.text, ни в items[0].json.output.');\n}\n\n// Сохраним сырой текст плана\ndata.planRaw = aiText;\n\n// 2. Режем по строкам\nconst lines = aiText.split(/\\r?\\n/);\nconst queue = [];\n\nlet currentTopic = null;\n\nfor (const rawLine of lines) {\n  const line = rawLine.trim();\n  if (!line) continue;\n\n  // Новая тема: \"Тема N: ...\"\n  const isTopic = /^Тема\\s+\\d+\\s*:/.test(line);\n  if (isTopic) {\n    currentTopic = line;\n    continue;\n  }\n\n  // Понятие: строка начинается с \"-\"\n  if (currentTopic && line.startsWith('-')) {\n    const concept = line.slice(1).trim();\n    if (concept) {\n      queue.push({\n        topic: currentTopic,\n        concept,\n      });\n    }\n  }\n}\n\nif (queue.length === 0) {\n  throw new Error('Не удалось распарсить ни одного понятия из плана. Проверь формат: \"Тема N: ...\" и строки с \"-\".');\n}\n\n// 3. Сохраняем в static data\ndata.queue = queue;\ndata.index = 0;\ndata.state = 'waiting_confirm';\n\n// 4. Кладём то же самое в item.json\nfor (const item of items) {\n  item.json.planRaw = aiText;\n  item.json.queue = queue;\n  item.json.index = 0;\n  item.json.state = data.state;\n}\n\nreturn items;\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        -432
+      ],
+      "id": "fc0a769c-fdeb-4e62-9bbd-3551b470d435",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "chatId": "798083491",
+        "text": "={{  'Вот учебный план, который я для тебя составил:\\n\\n' +   $json[\"planRaw\"] +   '\\n\\nЕсли тебя всё устраивает, напиши \"Да\". Если хочешь изменить план — напиши \"Нет\".' }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1072,
+        -336
+      ],
+      "id": "b22d7d85-7696-472e-8bb1-b3f5c294d34d",
+      "name": "Send a text message1",
+      "webhookId": "b055acc9-9515-41bb-9dfa-a15e74d1f107",
+      "credentials": {
+        "telegramApi": {
+          "id": "ra9uXdrWXtz87Y6o",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "963a9d0f-693b-48e3-868f-fe736ad9b320",
+              "leftValue": "={{$json[\"message\"][\"text\"].toLowerCase()}}",
+              "rightValue": "да",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        304,
+        48
+      ],
+      "id": "148ae498-68ce-4927-9e4e-b8c7cb7ca700",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $getWorkflowStaticData('global');\n\ndata.state = 'learning';\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        32
+      ],
+      "id": "62f81fe2-24ab-48e8-9910-4f1d684b2085",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "chatId": "798083491",
+        "text": "Отлично! Начинаем обучение  Я буду присылать тебе небольшие посты по каждому понятию из учебного плана — одно за другим, без повторов.  Когда будешь готов(а) перейти к следующему понятию, просто напиши: «Дальше».",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        32
+      ],
+      "id": "c5c8dd7f-169e-4c31-9a4d-98c74061006d",
+      "name": "Send a text message2",
+      "webhookId": "6ec11b3a-ac9c-4b86-8287-a0c7e8fbcf68",
+      "credentials": {
+        "telegramApi": {
+          "id": "ra9uXdrWXtz87Y6o",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $getWorkflowStaticData('global');\n\ndata.state = 'waiting_topic_answer';\ndata.planRaw = null;\ndata.queue = [];\ndata.index = 0;\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        192
+      ],
+      "id": "779e0c82-1d31-4701-9da0-75443cb9b434",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "chatId": "798083491",
+        "text": "Ок, давай попробуем сформулировать по-другому   Напиши, пожалуйста, чему ты хочешь научиться и какой у тебя сейчас уровень (начинающий / средний / продвинутый).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        192
+      ],
+      "id": "120d04b1-ef4b-4dc7-82c5-a83073c39095",
+      "name": "Send a text message3",
+      "webhookId": "503a8c6e-b4cc-4317-8fa1-bbf43e1b6e93",
+      "credentials": {
+        "telegramApi": {
+          "id": "ra9uXdrWXtz87Y6o",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $getWorkflowStaticData('global');\n\nconst queue = data.queue || [];\nlet index = data.index ?? 0;\n\nfor (const item of items) {\n  if (index >= queue.length) {\n\n    item.json.done = true;\n  } else {\n\n    const current = queue[index];\n    item.json.done = false;\n    item.json.topic = current.topic;\n    item.json.concept = current.concept;\n  }\n}\n\nif (index < queue.length) {\n  data.index = index + 1;\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        256
+      ],
+      "id": "018905bc-1159-4a88-a64a-33f16a686c9f",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a8551e66-3cb8-4800-9d1e-bbd495dd64e6",
+              "leftValue": "={{$json[\"done\"]}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        560
+      ],
+      "id": "6e220445-5079-47d4-b441-9ba295ae62cd",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Создай короткий обучающий пост по одному понятию из учебного плана.\n\nСначала с помощью инструмента tavily_search найди актуальную информацию, затем на основе найденного составь пост.\n\nТема: \"{{$json[\"topic\"]}}\"\nПонятие: \"{{$json[\"concept\"]}}\"\n\nТребования к посту:\n- 5–10 предложений простым языком;\n- 1–2 практических примера или совета;\n- не упоминай tavily_search и внутренние инструменты;\n- пиши по-русски, дружелюбным тоном.",
+        "options": {
+          "systemMessage": "Ты — персональный ментор. \nОбъясняешь понятия просто и понятно.\nВсегда сначала используешь инструмент tavily_search, чтобы собрать свежую информацию, а потом формируешь ответ на её основе.\nНе упоминай внутренние инструменты и tavily_search, только итоговый текст поста.\nПиши на русском."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        640
+      ],
+      "id": "f14798e9-a7fb-4b78-8c40-dc4eea01c2b3",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "GigaChat/GigaChat-2-Max",
+          "mode": "list",
+          "cachedResultName": "GigaChat/GigaChat-2-Max"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        832
+      ],
+      "id": "6538959e-dc88-4f0a-a882-84ca07396f02",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "74LlLbDRniiuClUh",
+          "name": "OpenAi account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        880
+      ],
+      "id": "17b4f764-0092-425b-b2c7-f03c7afe277b",
+      "name": "Search in Tavily1",
+      "credentials": {
+        "tavilyApi": {
+          "id": "SPxSEFHIMQodplSJ",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "798083491",
+        "text": "=={{ \n  $json[\"output\"] +\n  \"\\n\\nЕсли будешь готов(а) к следующему понятию — просто напиши: «Дальше».\"\n}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        640
+      ],
+      "id": "abbf7ba1-336d-4939-92ed-ddd192c134d2",
+      "name": "Send a text message4",
+      "webhookId": "5d0c2f5f-0292-490d-80be-382784f44356",
+      "credentials": {
+        "telegramApi": {
+          "id": "ra9uXdrWXtz87Y6o",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $getWorkflowStaticData('global');\n\ndata.state = 'no_plan';\ndata.planRaw = null;\ndata.queue = [];\ndata.index = 0;\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        384
+      ],
+      "id": "e871b01f-3634-4f12-b77d-c5206ce61149",
+      "name": "Code in JavaScript6"
+    },
+    {
+      "parameters": {
+        "chatId": "798083491",
+        "text": "Мы прошли все запланированные понятия  Хочешь продолжить обучение по новой теме? Напиши, чему бы ты хотел(а) научиться дальше и какой у тебя сейчас уровень.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1008,
+        368
+      ],
+      "id": "cbe19144-bcda-4a89-9024-467140bb630c",
+      "name": "Send a text message5",
+      "webhookId": "f38cced2-16f3-42d3-aa2a-f6067476a627",
+      "credentials": {
+        "telegramApi": {
+          "id": "ra9uXdrWXtz87Y6o",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "963a9d0f-693b-48e3-868f-fe736ad9b320",
+              "leftValue": "={{$json[\"message\"][\"text\"].toLowerCase()}}",
+              "rightValue": "дальше",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -64,
+        320
+      ],
+      "id": "38e0386d-923e-4948-964a-e715276cabe0",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "chatId": "798083491",
+        "text": "Чтобы перейти к следующему понятию, напиши: «Дальше».",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        144,
+        416
+      ],
+      "id": "d9b879be-4f9c-43e6-b5f9-d01623cd3888",
+      "name": "Send a text message6",
+      "webhookId": "96665b1b-bfe9-4d7e-893c-e179790ae531",
+      "credentials": {
+        "telegramApi": {
+          "id": "ra9uXdrWXtz87Y6o",
+          "name": "Telegram account 3"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript6",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript6": {
+      "main": [
+        [
+          {
+            "node": "Send a text message5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "829c082e-b8d6-4a11-bd17-7b21a869acc2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "158899d6275962e3fcda6a8482163a1d75488cd65c6b540029491215b856704d"
+  },
+  "id": "8gNP67wTCwtp5xVz",
+  "tags": []
+}

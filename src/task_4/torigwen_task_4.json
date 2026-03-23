@@ -1,0 +1,379 @@
+{
+  "name": "torigwen_task_4",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f6890602-5923-4027-a7dc-8d7b88a8720b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.hh.ru/vacancies",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "golang разработчик"
+            },
+            {
+              "name": "area",
+              "value": "1"
+            },
+            {
+              "name": "per_page",
+              "value": "10"
+            },
+            {
+              "name": "page",
+              "value": "0"
+            },
+            {
+              "name": "date_from",
+              "value": "={{$now.minus({ weeks: 1 }).toISO()}}"
+            },
+            {
+              "name": "date_to",
+              "value": "={{$now.toISO()}}"
+            },
+            {
+              "name": "order_by",
+              "value": "publication_time"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e4a8edbf-bd41-4d5d-8fc2-23063f4c39f1",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "7d4ec379-de5d-4a03-923b-77030082e028",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ccf0402c-217a-40ab-aebe-58593eba01a0",
+              "name": "title",
+              "value": "={{$json[\"name\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "eb32d1f4-1ce6-464f-8b75-23501d07745a",
+              "name": "company_title",
+              "value": "={{$json[\"employer\"][\"name\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "018cf8a6-9a92-47f6-b221-a7fc763b2734",
+              "name": "city",
+              "value": "= {{$json[\"area\"][\"name\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "bbd3920b-c04b-4848-8889-e9182e452bba",
+              "name": "salary",
+              "value": "= {{$json[\"salary\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "fd904e54-b74f-47ca-9982-c2faa1d1486e",
+              "name": "url",
+              "value": "={{$json[\"alternate_url\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "53f5cad8-24ad-4b18-b24f-bff13e3a7c04",
+              "name": "published_at",
+              "value": "={{$json[\"published_at\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "1a946b64-16eb-4b3e-9ad2-96b08cc5bf49",
+              "name": "description",
+              "value": "={{ $json[\"snippet\"][\"responsibility\"] || $json[\"snippet\"][\"requirement\"] || \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        592,
+        0
+      ],
+      "id": "581483a0-31e7-47c9-9dbc-e50634a82708",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "jobs",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "d64a531a-ce7a-404b-93db-8deaf0c10896",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Вот описание одной вакансии:\n\n{{ $json[\"description\"] }}\n\nИзвлеки из этого текста список навыков и требований. \nОтвет верни строго в формате JSON:\n\n{\n  \"skills\": [\"skill1\", \"skill2\", \"skill3\"]\n}",
+        "options": {
+          "systemMessage": "Ты — модель извлечения навыков из описаний вакансий.\n\nПравила:\n- На входе всегда ОДНО описание вакансии (на русском).\n- Твоя задача — достать из текста навыки, технологии, инструменты и требования.\n- Приводи навыки к одному виду: python/питон → python, golang/го → golang, docker/Докер → docker и т.п.\n- Не добавляй лишний текст, только JSON.\n- Формат ответа СТРОГО такой:\n  {\"skills\": [\"skill1\", \"skill2\", ...]}\n- Если в описании вообще нет явных навыков — верни {\"skills\": []}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        0
+      ],
+      "id": "dfac766e-a681-4faa-92d2-e526b04809ac",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "GigaChat/GigaChat-2-Max",
+          "mode": "list",
+          "cachedResultName": "GigaChat/GigaChat-2-Max"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        224
+      ],
+      "id": "826d64b9-626c-4294-85a4-35cd8c1004c4",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "74LlLbDRniiuClUh",
+          "name": "OpenAi account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "-1003240000175",
+        "text": "={{$json[\"output\"]}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1728,
+        0
+      ],
+      "id": "6ba47529-4e90-4a8e-9a83-e7e2fc9c7dfb",
+      "name": "Send a text message",
+      "webhookId": "b075a96d-e72a-4cb4-9fe6-d5e7f0f2e38e",
+      "credentials": {
+        "telegramApi": {
+          "id": "Q9B0whRMzEc2rZv2",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Вот список вакансий и извлечённых навыков:\n\n{{ JSON.stringify($json[\"jobs\"], null, 2) }}\n\nСделай следующее:\n1. Собери все навыки из всех вакансий.\n2. Нормализуй похожие варианты (python/питон → python, golang/go → golang и т.п.).\n3. Посчитай, сколько раз каждый навык встречается.\n4. Отсортируй навыки по убыванию количества (сначала самый частый).\n5. Возьми ТОП-15.\n\nСформируй финальный ответ строго в таком виде:\n\nНа этой неделе я спарсил N свежих вакансий по выбранному тобой направлению. Самыми популярными являются следующие требования:\n\nнавык_1: X раз\nнавык_2: Y раз\nнавык_3: Z раз\n...\n\nГде:\n- N — количество вакансий (длина массива jobs),\n- X, Y, Z — количество появлений навыка.\n\nНе добавляй никаких примечаний и пояснений после списка.",
+        "options": {
+          "systemMessage": "Ты — модель анализа вакансий и навыков.\n\nПравила работы:\n1. На входе ты получаешь JSON с массивом вакансий. В каждой вакансии есть поле \"skills\": [\"...\", \"...\"].\n2. Твоя задача — посчитать, сколько раз каждый навык встречается во всех вакансиях.\n3. Навыки нужно привести к единому виду:\n   - python/питон → python\n   - golang/go → golang\n   - docker/докер → docker\n   - kubernetes/k8s → kubernetes\n   - и т.п. (приводи к одному логичному английскому названию, если можешь).\n4. Отсортируй навыки:\n   - сначала по убыванию количества (больше → выше),\n   - при одинаковом количестве — по алфавиту.\n5. Возьми ровно ТОП-15 навыков (если навыков меньше, выведи все).\n6. Ответ должен быть только в виде готового текста дайджеста, без JSON, без комментариев и пояснений.\n7. Никаких дополнительных примечаний, объяснений и сносок в конце НЕ добавляй."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "d14f83af-6abc-47c5-99b9-a0c6cdec4635",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "GigaChat/GigaChat-2-Max",
+          "mode": "list",
+          "cachedResultName": "GigaChat/GigaChat-2-Max"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1216,
+        208
+      ],
+      "id": "d943e70d-c59b-4940-9104-cbc22745bf44",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "74LlLbDRniiuClUh",
+          "name": "OpenAi account 4"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "daaf36b1-3cb7-4229-91da-6eee4454af95",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "158899d6275962e3fcda6a8482163a1d75488cd65c6b540029491215b856704d"
+  },
+  "id": "Ssk5xdfBAThnZesd",
+  "tags": []
+}

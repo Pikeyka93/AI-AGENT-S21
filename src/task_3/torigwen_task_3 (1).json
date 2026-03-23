@@ -1,0 +1,546 @@
+{
+  "name": "torigwen_task_3",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 17
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -336,
+        0
+      ],
+      "id": "d7700c12-c443-4179-9bdd-bd9ab0e6ebe0",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://fetchrss.com/feed/1vPubB0EbCW31vPuaeAAp1Cc.rss",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -112,
+        -160
+      ],
+      "id": "9a464011-5299-489f-a819-7ad7ac120064",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "url": "https://fetchrss.com/feed/1vPubB0EbCW31vPubs1A99xK.rss",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -112,
+        0
+      ],
+      "id": "99df65d6-0e75-416f-85eb-a75c4357f469",
+      "name": "RSS Read1"
+    },
+    {
+      "parameters": {
+        "url": "https://fetchrss.com/feed/1vPubB0EbCW31vPucU7Dg6aY.rss",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -112,
+        160
+      ],
+      "id": "111a1978-571b-4def-8dd6-147a68dceb0f",
+      "name": "RSS Read2"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        272,
+        -16
+      ],
+      "id": "5f9f8b94-e441-4d91-8911-7eeb82f3eb12",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Заголовок: \"{{$json[\"title\"]}}\"\n\nТекст поста: \"{{$json[\"content\"]}}\"",
+        "options": {
+          "systemMessage": "Ты — модель суммаризации. На вход тебе даётся один пост из Telegram-канала.\n\nЗадача:\n- сделать очень короткое описание поста (1–2 предложения);\n- писать по-русски;\n- не повторять заголовок дословно;\n- не использовать вводные фразы вроде «в этом посте рассказывается».\n\nОтвечай только текстом описания, без заголовков и списков."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        80
+      ],
+      "id": "db5c9dce-847c-4241-816c-91891bc8395c",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "GigaChat/GigaChat-2-Max",
+          "mode": "list",
+          "cachedResultName": "GigaChat/GigaChat-2-Max"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        192
+      ],
+      "id": "6bb2119d-f11f-473b-acda-dfb14dba58ae",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "74LlLbDRniiuClUh",
+          "name": "OpenAi account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "-1003240000175",
+        "text": "={{$json[\"output\"]}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1520,
+        0
+      ],
+      "id": "c4272a97-b6a3-4dcb-9578-e2b91a560cff",
+      "name": "Send a text message",
+      "webhookId": "ec0d4c8f-d079-407e-84a1-7058edfbc8d1",
+      "credentials": {
+        "telegramApi": {
+          "id": "Q9B0whRMzEc2rZv2",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "summaries",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        944,
+        0
+      ],
+      "id": "76a8bda7-546d-4743-9520-c4c5cfccc6a5",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ниже дан массив постов в формате JSON:\n\n{{ JSON.stringify($json[\"summaries\"]) }}\n\nКаждый элемент массива имеет поля:\n- channelTitle — название канала\n- title — исходный заголовок поста\n- link — ссылка на пост\n- output — краткое краткое описание поста (результат первого ИИ).\n\nФорма дайджеста должна выглядеть так:\n\nОбщее саммари о постах в одном абзаце.\nНазвание канала - количество постов\nпост n: краткое описание, ссылка\nпост n+1: краткое описание, ссылка\nНазвание канала - количество постов\nпост n: краткое описание, ссылка\nНазвание канала - количество постов\nпост n: краткое описание, ссылка",
+        "options": {
+          "systemMessage": "Ты — помощник для составления текстовых дайджестов по постам из разных Telegram-каналов. \nСтрого соблюдай формат, который описан в пользовательском сообщении."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "68864075-d0ba-43cf-8913-913d66fc8f80",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "GigaChat/GigaChat-2-Max",
+          "mode": "list",
+          "cachedResultName": "GigaChat/GigaChat-2-Max"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        864,
+        208
+      ],
+      "id": "190e559a-54a7-4a49-a582-04782db2e73d",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "74LlLbDRniiuClUh",
+          "name": "OpenAi account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8630f34a-88e0-4448-816a-f79f8680a4e5",
+              "name": "channelTitle",
+              "value": "Библиотека Go-разработчика",
+              "type": "string"
+            },
+            {
+              "id": "68696adf-a700-4205-80dc-7a8cc3966545",
+              "name": "title",
+              "value": "={{$json[\"title\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "ba1f5a4b-4433-4213-8e33-e303d34019de",
+              "name": "content",
+              "value": "={{$json[\"contentSnippet\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "65b2cc54-944d-4dad-aa0c-61c43abddce6",
+              "name": "link",
+              "value": "={{$json[\"link\"]}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        64,
+        -160
+      ],
+      "id": "c10e1e36-6f97-400d-b89e-5c704772fb9e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eddaf915-f011-4595-b435-6d138444e9ff",
+              "name": "channelTitle",
+              "value": "C++ Ready",
+              "type": "string"
+            },
+            {
+              "id": "dba89167-c1f4-4109-a4f0-db0b6634a515",
+              "name": "title",
+              "value": "={{$json[\"title\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "e53347c9-6143-4bb8-9f19-baadbb6b4cb0",
+              "name": "content",
+              "value": "={{$json[\"contentSnippet\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "fa75deb2-5614-4c86-814e-8d9a84a470d0",
+              "name": "link",
+              "value": "={{$json[\"link\"]}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        64,
+        0
+      ],
+      "id": "59e5829b-1dff-4c57-9d94-e6d061e6ab1f",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1ab887e9-82bb-474e-98fb-fbba1eb9ea32",
+              "name": "channelTitle",
+              "value": "C++ Lectures (RU)",
+              "type": "string"
+            },
+            {
+              "id": "c4a19fdb-d767-4416-a034-bf63bcacd1b1",
+              "name": "title",
+              "value": "={{$json[\"title\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "8f887160-1963-4ca5-835f-68a887455f9c",
+              "name": "content",
+              "value": "={{$json[\"contentSnippet\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "5fb62248-4ea0-41cc-8883-2e7c6c6a36a5",
+              "name": "link",
+              "value": "={{$json[\"link\"]}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        64,
+        160
+      ],
+      "id": "7421db1c-75de-4fc4-93c6-c8410ee2f603",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        -80
+      ],
+      "id": "022e2b94-3cd0-4076-85aa-0c11eb9888b0",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "291b4965-c75e-404e-85ec-59daed44bf6f",
+      "name": "Merge1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read2": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6c0c63d7-e063-40df-991a-a5a824865dc8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "158899d6275962e3fcda6a8482163a1d75488cd65c6b540029491215b856704d"
+  },
+  "id": "VhQt0pEFiS5lbNci",
+  "tags": []
+}
